@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>家庭财富看板</title>
+  <style>
+    :root {
+      --bg:#f6f8fb;--card:#ffffff;--text:#18212f;--muted:#5b6b81;--line:#e6edf5;
+      --brand:#0b6bcb;--brand2:#18a1ff;--up:#d93025;--down:#188038;
+    }
+    *{box-sizing:border-box} body{margin:0;font-family:PingFang SC,"Noto Sans SC",sans-serif;background:radial-gradient(circle at 20% 10%,#e9f4ff,transparent 35%),var(--bg);color:var(--text)}
+    .wrap{max-width:980px;margin:0 auto;padding:16px 14px 96px}
+    .hero{background:linear-gradient(135deg,var(--brand),var(--brand2));border-radius:18px;color:#fff;padding:18px;box-shadow:0 10px 26px rgba(11,107,203,.25)}
+    .hero h1{margin:0;font-size:20px}.sub{opacity:.85;font-size:12px;margin-top:5px}
+    .kpi{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+    .kpi .box{background:rgba(255,255,255,.16);padding:10px;border-radius:12px}.num{font-size:22px;font-weight:700}
+    .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+    button,.btn{border:0;border-radius:12px;padding:12px 14px;background:#fff;color:var(--text);font-weight:600}
+    .pri{background:var(--brand);color:#fff}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
+    .row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+    .tiny{font-size:12px;color:var(--muted)}
+    .item{padding:10px 0;border-top:1px dashed #ebf0f8}.item:first-child{border-top:0}
+    .up{color:var(--up)}.down{color:var(--down)}
+    .hide{display:none}
+    input,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px}
+    .grid{display:grid;gap:10px}.g2{grid-template-columns:1fr 1fr}
+    .badge{padding:2px 8px;border-radius:99px;background:#edf5ff;color:var(--brand);font-size:12px}
+    #qr{margin-top:10px}
+    .fabbar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 12px;display:flex;gap:8px;z-index:9}
+    .fabbar button{flex:1;padding:13px 10px}
+    @media (max-width:640px){.kpi{grid-template-columns:1fr}.g2{grid-template-columns:1fr}}
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <h1>家庭财富看板</h1>
+      <div class="sub" id="identity">身份加载中...</div>
+      <div class="kpi">
+        <div class="box"><div class="tiny">总资产</div><div class="num" id="totalValue">¥0.00</div></div>
+        <div class="box"><div class="tiny">累计收益</div><div class="num" id="totalProfit">¥0.00</div></div>
+      </div>
+    </div>
+
+    <div class="toolbar" id="ownerTools">
+      <button class="pri" id="openOcr">截图识别录入</button>
+      <button id="refresh">刷新</button>
+      <button id="genShare">生成家人二维码</button>
+    </div>
+
+    <div class="card hide" id="shareCard">
+      <div class="row"><strong>家人只读入口</strong><span class="badge">微信登录只读</span></div>
+      <div class="tiny" id="shareLink"></div>
+      <canvas id="qr"></canvas>
+    </div>
+
+    <div class="card hide" id="ocrCard">
+      <div class="row"><strong>OCR 截图识别</strong><button id="closeOcr">关闭</button></div>
+      <div class="grid g2" style="margin-top:10px">
+        <div><label class="tiny">来源APP</label><select id="sourceApp"><option>雪球基金</option><option>中信证券</option><option>逆回购</option></select></div>
+        <div><label class="tiny">上传截图</label><input type="file" id="imageInput" accept="image/*" capture="environment" /></div>
+      </div>
+      <div class="tiny" style="margin-top:6px">手机可直接拍照上传，建议截“持仓列表页”识别更准</div>
+      <button class="pri" style="margin-top:10px" id="parseBtn">识别</button>
+      <div id="ocrMsg" class="tiny" style="margin-top:8px"></div>
+      <div id="confirmBox" class="hide" style="margin-top:12px">
+        <div class="grid g2">
+          <div><label class="tiny">平台</label><input id="fPlatform" /></div>
+          <div><label class="tiny">资产类型</label><select id="fType"><option value="fund">基金</option><option value="stock">股票</option><option value="repo">逆回购</option></select></div>
+          <div><label class="tiny">名称</label><input id="fName" /></div>
+          <div><label class="tiny">代码</label><input id="fCode" /></div>
+          <div><label class="tiny">交易类型</label><select id="fTxType"><option value="buy">买入</option><option value="sell">卖出</option><option value="repo_subscribe">逆回购申购</option><option value="repo_mature">逆回购到期</option><option value="dividend">分红</option></select></div>
+          <div><label class="tiny">交易日期</label><input id="fDate" type="date" /></div>
+          <div><label class="tiny">数量</label><input id="fQty" type="number" step="0.0001" /></div>
+          <div><label class="tiny">单价</label><input id="fPrice" type="number" step="0.0001" /></div>
+        </div>
+        <button class="pri" style="margin-top:10px" id="confirmBtn">确认入库</button>
+      </div>
+      <div id="batchBox" class="hide" style="margin-top:12px">
+        <div class="tiny">识别到多条基金持仓（按持仓金额快照导入）</div>
+        <div id="batchList" class="tiny" style="margin-top:8px;max-height:180px;overflow:auto;border:1px solid var(--line);padding:8px;border-radius:8px"></div>
+        <button class="pri" style="margin-top:10px" id="confirmBatchBtn">批量导入</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row"><strong>按平台与品类明细</strong><span class="tiny" id="updatedAt"></span></div>
+      <div id="list" style="margin-top:8px"></div>
+    </div>
+  </div>
+  <div class="fabbar" id="mobileOwnerBar">
+    <button class="pri" id="quickXueqiu">雪球快速录入</button>
+    <button id="quickCitic">中信快速录入</button>
+  </div>
+
+<script>
+  const params = new URLSearchParams(location.search);
+  const role = params.get('role') === 'family' ? 'family' : 'owner';
+  let user = null;
+  let currentOcrJobId = null;
+  let currentParsed = null;
+
+  async function login() {
+    const r = await fetch(`/api/auth/wechat/mock-login?role=${role}`);
+    user = await r.json();
+    document.getElementById('identity').textContent = `当前身份：${user.name} (${user.role === 'owner' ? '录入权限' : '家人只读'})`;
+    if (user.role !== 'owner') {
+      document.getElementById('ownerTools').classList.add('hide');
+      document.getElementById('mobileOwnerBar').classList.add('hide');
+    }
+  }
+
+  async function api(path, options={}) {
+    const headers = Object.assign({}, options.headers || {}, { 'x-user-id': user.userId });
+    const r = await fetch(path, Object.assign({}, options, { headers }));
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || 'request failed');
+    return data;
+  }
+
+  function money(n){return `¥${Number(n || 0).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})}`;}
+
+  async function loadDashboard(){
+    const [summary, breakdown] = await Promise.all([
+      api('/api/dashboard/summary'), api('/api/dashboard/breakdown')
+    ]);
+    document.getElementById('totalValue').textContent = money(summary.totalValue);
+    const p = document.getElementById('totalProfit');
+    p.textContent = money(summary.totalProfit);
+    p.className = `num ${summary.totalProfit >= 0 ? 'up':'down'}`;
+
+    const groups = {};
+    for (const item of breakdown.items) {
+      groups[item.platform] = groups[item.platform] || [];
+      groups[item.platform].push(item);
+    }
+    const list = document.getElementById('list');
+    if (!breakdown.items.length) { list.innerHTML = '<div class="tiny">暂无数据</div>'; return; }
+    let html = '';
+    for (const [platform, items] of Object.entries(groups)) {
+      const subtotal = items.reduce((a,b)=>a+b.marketValue,0);
+      const subpnl = items.reduce((a,b)=>a+b.pnl,0);
+      html += `<div class="item"><div class="row"><strong>${platform}</strong><span>${money(subtotal)} / <span class="${subpnl>=0?'up':'down'}">${money(subpnl)}</span></span></div>`;
+      for (const i of items) {
+        html += `<div class="item"><div class="row"><div><div>${i.name} ${i.code?`(${i.code})`:''}</div><div class="tiny">${i.assetType} · ${i.quantity}</div></div><div style="text-align:right"><div>${money(i.marketValue)}</div><div class="tiny ${i.pnl>=0?'up':'down'}">${money(i.pnl)}</div></div></div></div>`;
+      }
+      html += '</div>';
+    }
+    list.innerHTML = html;
+    document.getElementById('updatedAt').textContent = `更新于 ${new Date().toLocaleString('zh-CN')}`;
+  }
+
+  document.getElementById('refresh').onclick = loadDashboard;
+  document.getElementById('openOcr').onclick = () => document.getElementById('ocrCard').classList.remove('hide');
+  document.getElementById('closeOcr').onclick = () => document.getElementById('ocrCard').classList.add('hide');
+  document.getElementById('quickXueqiu').onclick = () => {
+    document.getElementById('sourceApp').value = '雪球基金';
+    document.getElementById('ocrCard').classList.remove('hide');
+    document.getElementById('imageInput').click();
+  };
+  document.getElementById('quickCitic').onclick = () => {
+    document.getElementById('sourceApp').value = '中信证券';
+    document.getElementById('ocrCard').classList.remove('hide');
+    document.getElementById('imageInput').click();
+  };
+
+  document.getElementById('genShare').onclick = async () => {
+    const link = `${location.origin}/?role=family`;
+    document.getElementById('shareCard').classList.remove('hide');
+    document.getElementById('shareLink').textContent = link;
+    QRCode.toCanvas(document.getElementById('qr'), link, { width: 180 });
+  };
+
+  document.getElementById('parseBtn').onclick = async () => {
+    const file = document.getElementById('imageInput').files[0];
+    if (!file) return alert('请先选择截图');
+    const fd = new FormData();
+    fd.append('image', file);
+    fd.append('sourceApp', document.getElementById('sourceApp').value);
+    document.getElementById('ocrMsg').textContent = '识别中，请稍候...';
+    try {
+      const r = await api('/api/ocr/parse', { method:'POST', body: fd });
+      currentParsed = r.parsed;
+      currentOcrJobId = r.ocrJobId;
+      const p = r.parsed;
+      document.getElementById('fPlatform').value = p.platform || document.getElementById('sourceApp').value;
+      document.getElementById('fType').value = p.assetType;
+      document.getElementById('fName').value = p.name;
+      document.getElementById('fCode').value = p.code;
+      document.getElementById('fTxType').value = p.txType;
+      document.getElementById('fDate').value = p.tradeDate;
+      document.getElementById('fQty').value = p.quantity;
+      document.getElementById('fPrice').value = p.unitPrice;
+      document.getElementById('confirmBox').classList.remove('hide');
+      if (Array.isArray(p.holdings) && p.holdings.length > 1) {
+        const batchList = document.getElementById('batchList');
+        batchList.innerHTML = p.holdings.map(h => `<div>${h.name}：${money(h.marketValue)}</div>`).join('');
+        document.getElementById('batchBox').classList.remove('hide');
+      } else {
+        document.getElementById('batchBox').classList.add('hide');
+      }
+      document.getElementById('ocrMsg').textContent = `识别完成，置信度 ${(r.confidence*100).toFixed(0)}%，请确认后入库`;
+    } catch (e) {
+      document.getElementById('ocrMsg').textContent = `识别失败：${e.message}`;
+    }
+  };
+
+  document.getElementById('confirmBtn').onclick = async () => {
+    try {
+      await api('/api/transactions/confirm', {
+        method:'POST',
+        headers:{ 'Content-Type':'application/json' },
+        body: JSON.stringify({
+          ocrJobId: currentOcrJobId,
+          source:'ocr',
+          platform: document.getElementById('fPlatform').value,
+          assetType: document.getElementById('fType').value,
+          name: document.getElementById('fName').value,
+          code: document.getElementById('fCode').value,
+          txType: document.getElementById('fTxType').value,
+          tradeDate: document.getElementById('fDate').value,
+          quantity: Number(document.getElementById('fQty').value),
+          unitPrice: Number(document.getElementById('fPrice').value),
+          marketValue: Number(document.getElementById('fQty').value) * Number(document.getElementById('fPrice').value)
+        })
+      });
+      alert('入库成功');
+      document.getElementById('confirmBox').classList.add('hide');
+      document.getElementById('ocrCard').classList.add('hide');
+      loadDashboard();
+    } catch (e) {
+      alert('入库失败：' + e.message);
+    }
+  };
+
+  document.getElementById('confirmBatchBtn').onclick = async () => {
+    if (!currentParsed || !Array.isArray(currentParsed.holdings) || !currentParsed.holdings.length) return;
+    try {
+      const result = await api('/api/transactions/confirm-batch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ocrJobId: currentOcrJobId,
+          platform: currentParsed.platform || document.getElementById('sourceApp').value,
+          tradeDate: currentParsed.tradeDate || new Date().toISOString().slice(0, 10),
+          items: currentParsed.holdings.map(h => ({
+            name: h.name,
+            assetType: 'fund',
+            marketValue: h.marketValue
+          }))
+        })
+      });
+      alert(`批量导入完成：成功 ${result.inserted.length} 条，跳过 ${result.skipped.length} 条`);
+      document.getElementById('batchBox').classList.add('hide');
+      document.getElementById('confirmBox').classList.add('hide');
+      document.getElementById('ocrCard').classList.add('hide');
+      loadDashboard();
+    } catch (e) {
+      alert('批量导入失败：' + e.message);
+    }
+  };
+
+  (async () => {
+    await login();
+    await loadDashboard();
+  })();
+</script>
+</body>
+</html>

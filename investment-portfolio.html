@@ -1,0 +1,1578 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>我的投资组合</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        :root {
+            --primary: #1a73e8;
+            --primary-dark: #1557b0;
+            --positive: #ef5350;
+            --negative: #66bb6a;
+            --bg: #f5f6fa;
+            --card-bg: #ffffff;
+            --border: #e0e0e0;
+            --text: #333;
+            --text-secondary: #666;
+            --text-muted: #999;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding-bottom: 100px;
+        }
+        
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, var(--primary), #0d47a1);
+            color: white;
+            padding: 20px 16px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+        
+        .header-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .summary-row {
+            display: flex;
+            gap: 12px;
+        }
+        
+        .summary-card {
+            flex: 1;
+            background: rgba(255,255,255,0.15);
+            border-radius: 12px;
+            padding: 12px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .summary-label {
+            font-size: 12px;
+            opacity: 0.8;
+            margin-bottom: 4px;
+        }
+        
+        .summary-value {
+            font-size: 18px;
+            font-weight: 700;
+        }
+        
+        /* Filter Bar */
+        .filter-bar {
+            background: white;
+            padding: 12px 16px;
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 100px;
+            z-index: 99;
+        }
+        
+        .filter-bar::-webkit-scrollbar { display: none; }
+        
+        .filter-btn {
+            flex-shrink: 0;
+            padding: 8px 16px;
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            background: white;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        
+        .filter-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+        
+        /* Main Content */
+        .main-content { padding: 16px; }
+        
+        .section-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        /* Platform Section */
+        .platform-section {
+            margin-bottom: 24px;
+        }
+        
+        .platform-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 16px;
+            background: white;
+            border-radius: 14px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            transition: transform 0.2s;
+        }
+        
+        .platform-header:active { transform: scale(0.98); }
+        
+        .platform-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .platform-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+        
+        .platform-name {
+            font-weight: 600;
+            font-size: 15px;
+        }
+        
+        .platform-count {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        
+        .platform-right {
+            text-align: right;
+        }
+        
+        .platform-value {
+            font-size: 15px;
+            font-weight: 600;
+        }
+        
+        .platform-profit {
+            font-size: 12px;
+            margin-top: 2px;
+        }
+        
+        .platform-profit.up { color: var(--positive); }
+        .platform-profit.down { color: var(--negative); }
+        
+        /* Holdings List */
+        .holdings-list {
+            display: none;
+        }
+        
+        .holdings-list.show { display: block; }
+        
+        /* Holding Card */
+        .holding-card {
+            background: white;
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .holding-card:active { transform: scale(0.98); }
+        
+        .holding-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 12px;
+        }
+        
+        .holding-info { flex: 1; }
+        
+        .holding-name {
+            font-weight: 600;
+            font-size: 15px;
+            color: var(--text);
+        }
+        
+        .holding-meta {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+        
+        .holding-price {
+            text-align: right;
+        }
+        
+        .current-price {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text);
+        }
+        
+        .price-tag {
+            font-size: 12px;
+            padding: 3px 8px;
+            border-radius: 6px;
+            display: inline-block;
+            margin-top: 4px;
+            font-weight: 500;
+        }
+        
+        .price-tag.up {
+            background: rgba(239, 83, 80, 0.1);
+            color: var(--positive);
+        }
+        
+        .price-tag.down {
+            background: rgba(102, 187, 106, 0.1);
+            color: var(--negative);
+        }
+        
+        .price-tag.neutral {
+            background: #f0f0f0;
+            color: var(--text-muted);
+        }
+        
+        .holding-details {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            padding-top: 12px;
+            border-top: 1px solid #f0f0f0;
+        }
+        
+        .detail-item { text-align: center; }
+        
+        .detail-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-bottom: 2px;
+        }
+        
+        .detail-value {
+            font-size: 14px;
+            font-weight: 600;
+        }
+        
+        .detail-value.profit-up { color: var(--positive); }
+        .detail-value.profit-down { color: var(--negative); }
+        
+        /* FAB Button */
+        .fab {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            box-shadow: 0 4px 16px rgba(26, 115, 232, 0.4);
+            transition: all 0.2s;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .fab:active {
+            transform: scale(0.95);
+            background: var(--primary-dark);
+        }
+        
+        .fab-secondary {
+            width: 48px;
+            height: 48px;
+            font-size: 22px;
+            bottom: 96px;
+            background: white;
+            color: var(--primary);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        
+        /* Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: flex-end;
+            justify-content: center;
+        }
+        
+        .modal-overlay.show { display: flex; }
+        
+        .modal-content {
+            background: white;
+            border-radius: 20px 20px 0 0;
+            width: 100%;
+            max-width: 500px;
+            max-height: 92vh;
+            overflow-y: auto;
+            padding: 24px;
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .modal-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+        
+        .modal-close {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: none;
+            background: #f5f5f5;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-close:active { background: #e0e0e0; }
+        
+        /* Form */
+        .tab-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .tab-btn {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: white;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .tab-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+        
+        .form-group {
+            margin-bottom: 16px;
+        }
+        
+        .form-label {
+            display: block;
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        
+        .form-input, .form-select {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        
+        .form-input:focus, .form-select:focus {
+            border-color: var(--primary);
+        }
+        
+        .submit-btn {
+            width: 100%;
+            padding: 16px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 12px;
+            transition: background 0.2s;
+        }
+        
+        .submit-btn:active { background: var(--primary-dark); }
+        
+        .submit-btn.danger {
+            background: var(--positive);
+        }
+        
+        .submit-btn.danger:active { background: #d32f2f; }
+        
+        /* OCR Section */
+        .ocr-section {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            color: white;
+        }
+        
+        .ocr-title {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .ocr-desc {
+            font-size: 13px;
+            opacity: 0.85;
+            margin-bottom: 16px;
+            line-height: 1.5;
+        }
+        
+        .ocr-btn {
+            width: 100%;
+            padding: 14px;
+            background: rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 12px;
+            color: white;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+        
+        .ocr-btn:active {
+            background: rgba(255,255,255,0.3);
+            transform: scale(0.98);
+        }
+        
+        .ocr-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .ocr-preview {
+            margin-top: 16px;
+            display: none;
+        }
+        
+        .ocr-preview.show { display: block; }
+        
+        .ocr-preview img {
+            width: 100%;
+            border-radius: 8px;
+            max-height: 200px;
+            object-fit: contain;
+            background: rgba(0,0,0,0.2);
+        }
+        
+        .ocr-result {
+            margin-top: 12px;
+            padding: 12px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 8px;
+            font-size: 13px;
+        }
+        
+        .ocr-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 12px;
+            font-size: 13px;
+        }
+        
+        .spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+        }
+        
+        .empty-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+        }
+        
+        .empty-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        
+        .empty-desc {
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+        
+        /* Loading */
+        .loading {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-muted);
+        }
+        
+        .loading-icon {
+            font-size: 32px;
+            margin-bottom: 12px;
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #333;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 24px;
+            font-size: 14px;
+            z-index: 2000;
+            opacity: 0;
+            transition: all 0.3s;
+        }
+        
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+        
+        /* Edit Modal specific */
+        .edit-info {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+        
+        .edit-info-name {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        
+        .edit-info-meta {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+        
+        /* Auto-fill preview */
+        .auto-fill-preview {
+            background: #e8f5e9;
+            border: 1px solid #66bb6a;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 16px;
+            display: none;
+        }
+        
+        .auto-fill-preview.show { display: block; }
+        
+        .auto-fill-title {
+            font-size: 13px;
+            color: #2e7d32;
+            font-weight: 600;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .auto-fill-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(102, 187, 106, 0.2);
+            font-size: 14px;
+        }
+        
+        .auto-fill-item:last-child { border-bottom: none; }
+        
+        .auto-fill-label { color: var(--text-secondary); }
+        .auto-fill-value { font-weight: 500; }
+        
+        /* Hidden file input */
+        .hidden-input {
+            position: absolute;
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <div class="header-title">📊 我的投资组合</div>
+        <div class="summary-row">
+            <div class="summary-card">
+                <div class="summary-label">总市值</div>
+                <div class="summary-value" id="totalValue">¥0.00</div>
+            </div>
+            <div class="summary-card">
+                <div class="summary-label">累计收益</div>
+                <div class="summary-value" id="totalProfit">¥0.00</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Filter Bar -->
+    <div class="filter-bar" id="platformFilter">
+        <button class="filter-btn active" data-platform="all">全部</button>
+        <button class="filter-btn" data-platform="雪球基金">❄️ 雪球</button>
+        <button class="filter-btn" data-platform="天天基金">📈 天天</button>
+        <button class="filter-btn" data-platform="中信证券">🏦 中信</button>
+    </div>
+    
+    <div class="filter-bar">
+        <button class="filter-btn type-btn active" data-type="all">全部</button>
+        <button class="filter-btn type-btn" data-type="fund">基金</button>
+        <button class="filter-btn type-btn" data-type="stock">股票</button>
+    </div>
+    
+    <!-- Main Content -->
+    <div class="main-content" id="mainContent">
+        <div class="loading">
+            <div class="loading-icon">📡</div>
+            <div>加载行情数据...</div>
+        </div>
+    </div>
+    
+    <!-- OCR Button (Fixed) -->
+    <button class="fab fab-secondary" id="ocrBtn" title="截图识别">📷</button>
+    
+    <!-- Add Button -->
+    <button class="fab" id="addBtn" title="添加持仓">+</button>
+    
+    <!-- OCR Modal -->
+    <div class="modal-overlay" id="ocrModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span class="modal-title">📷 截图识别</span>
+                <button class="modal-close" id="closeOcrModal">×</button>
+            </div>
+            
+            <div class="ocr-section">
+                <div class="ocr-title">🎯 智能识别基金/股票数据</div>
+                <div class="ocr-desc">
+                    上传截图（如雪球、天天基金的持仓截图），自动识别基金名称、代码、份额、成本等信息。
+                </div>
+                
+                <input type="file" id="ocrInput" class="hidden-input" accept="image/*">
+                <button class="ocr-btn" id="selectImageBtn">
+                    📤 选择截图
+                </button>
+                
+                <div class="ocr-preview" id="ocrPreview">
+                    <img id="previewImage" src="" alt="预览">
+                    <div class="ocr-result" id="ocrResult"></div>
+                </div>
+                
+                <div class="ocr-status" id="ocrStatus" style="display:none;">
+                    <div class="spinner"></div>
+                    <span>识别中...</span>
+                </div>
+            </div>
+            
+            <button class="submit-btn" id="confirmOcrBtn" disabled>确认并添加到持仓</button>
+        </div>
+    </div>
+    
+    <!-- Add Modal -->
+    <div class="modal-overlay" id="addModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span class="modal-title">➕ 添加持仓</span>
+                <button class="modal-close" id="closeAddModal">×</button>
+            </div>
+            
+            <div class="tab-bar">
+                <button class="tab-btn active" data-asset="fund">基金</button>
+                <button class="tab-btn" data-asset="stock">股票</button>
+            </div>
+            
+            <div class="auto-fill-preview" id="autoFillPreview">
+                <div class="auto-fill-title">✨ 自动识别的数据</div>
+                <div id="autoFillContent"></div>
+                <button class="submit-btn" id="applyAutoFillBtn" style="margin-top:12px;background:#66bb6a;">应用此数据</button>
+            </div>
+            
+            <form id="addForm">
+                <div class="form-group">
+                    <label class="form-label">平台</label>
+                    <select class="form-select" id="platform" required>
+                        <option value="">请选择平台</option>
+                        <option value="雪球基金">❄️ 雪球基金</option>
+                        <option value="天天基金">📈 天天基金</option>
+                        <option value="中信证券">🏦 中信证券</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" id="nameLabel">基金名称</label>
+                    <input type="text" class="form-input" id="assetName" placeholder="如：易方达消费行业股票" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" id="codeLabel">基金代码</label>
+                    <input type="text" class="form-input" id="assetCode" placeholder="如：110022">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">持有份额/股数</label>
+                    <input type="number" class="form-input" id="shares" step="0.01" placeholder="如：1000" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">成本单价</label>
+                    <input type="number" class="form-input" id="cost" step="0.001" placeholder="如：2.35" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">买入日期</label>
+                    <input type="date" class="form-input" id="buyDate" required>
+                </div>
+                
+                <button type="submit" class="submit-btn">添加</button>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Edit Modal -->
+    <div class="modal-overlay" id="editModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span class="modal-title">✏️ 编辑持仓</span>
+                <button class="modal-close" id="closeEditModal">×</button>
+            </div>
+            
+            <div class="edit-info" id="editInfo">
+                <div class="edit-info-name"></div>
+                <div class="edit-info-meta"></div>
+            </div>
+            
+            <form id="editForm">
+                <input type="hidden" id="editId">
+                
+                <div class="form-group">
+                    <label class="form-label">持有份额/股数</label>
+                    <input type="number" class="form-input" id="editShares" step="0.01" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">成本单价</label>
+                    <input type="number" class="form-input" id="editCost" step="0.001" required>
+                </div>
+                
+                <button type="submit" class="submit-btn">保存</button>
+                <button type="button" class="submit-btn danger" id="deleteBtn">删除</button>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
+    
+    <script>
+        // ========== 数据存储 ==========
+        const STORAGE_KEY = 'investment_portfolio';
+        const AUTO_FILL_KEY = 'auto_fill_data';
+        
+        let data = { holdings: [] };
+        let prices = {};
+        let currentPlatform = 'all';
+        let currentType = 'all';
+        let autoFillData = null;
+        
+        // ========== 初始化 ==========
+        function init() {
+            loadData();
+            setupEventListeners();
+            render();
+            fetchAllPrices();
+            setInterval(fetchAllPrices, 60000);
+        }
+        
+        // ========== 数据操作 ==========
+        function loadData() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                try {
+                    data = JSON.parse(saved);
+                } catch (e) {
+                    data = { holdings: [] };
+                }
+            }
+        }
+        
+        function saveData() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        }
+        
+        // ========== 事件监听 ==========
+        function setupEventListeners() {
+            // 平台筛选
+            document.querySelectorAll('[data-platform]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('[data-platform]').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentPlatform = btn.dataset.platform;
+                    render();
+                });
+            });
+            
+            // 类型筛选
+            document.querySelectorAll('.type-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentType = btn.dataset.type;
+                    render();
+                });
+            });
+            
+            // 添加按钮
+            document.getElementById('addBtn').addEventListener('click', () => {
+                openAddModal();
+            });
+            
+            // OCR 按钮
+            document.getElementById('ocrBtn').addEventListener('click', () => {
+                document.getElementById('ocrModal').classList.add('show');
+            });
+            
+            // 关闭弹窗
+            document.getElementById('closeOcrModal').addEventListener('click', () => {
+                document.getElementById('ocrModal').classList.remove('show');
+            });
+            
+            document.getElementById('closeAddModal').addEventListener('click', () => {
+                document.getElementById('addModal').classList.remove('show');
+            });
+            
+            document.getElementById('closeEditModal').addEventListener('click', () => {
+                document.getElementById('editModal').classList.remove('show');
+            });
+            
+            // OCR 选择图片
+            document.getElementById('selectImageBtn').addEventListener('click', () => {
+                document.getElementById('ocrInput').click();
+            });
+            
+            document.getElementById('ocrInput').addEventListener('change', handleImageSelect);
+            
+            // 确认 OCR
+            document.getElementById('confirmOcrBtn').addEventListener('click', applyOcrData);
+            
+            // 应用自动填充
+            document.getElementById('applyAutoFillBtn').addEventListener('click', applyAutoFill);
+            
+            // 切换基金/股票表单
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    updateFormLabels(btn.dataset.asset);
+                });
+            });
+            
+            // 添加表单提交
+            document.getElementById('addForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                addHolding();
+            });
+            
+            // 编辑表单提交
+            document.getElementById('editForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                saveEdit();
+            });
+            
+            // 删除
+            document.getElementById('deleteBtn').addEventListener('click', deleteHolding);
+            
+            // 点击背景关闭
+            document.querySelectorAll('.modal-overlay').forEach(modal => {
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) {
+                        modal.classList.remove('show');
+                    }
+                });
+            });
+        }
+        
+        // ========== OCR 功能 ==========
+        function handleImageSelect(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            // 显示预览
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                document.getElementById('previewImage').src = event.target.result;
+                document.getElementById('ocrPreview').classList.add('show');
+                document.getElementById('ocrStatus').style.display = 'flex';
+                document.getElementById('ocrResult').textContent = '';
+                document.getElementById('confirmOcrBtn').disabled = true;
+                
+                // 开始识别
+                recognizeImage(file);
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        async function recognizeImage(file) {
+            try {
+                const result = await Tesseract.recognize(file, 'chi_sim+eng', {
+                    logger: (m) => console.log(m)
+                });
+                
+                document.getElementById('ocrStatus').style.display = 'none';
+                
+                const text = result.data.text;
+                console.log('识别文本:', text);
+                
+                // 解析数据
+                autoFillData = parseHoldingText(text);
+                
+                if (autoFillData) {
+                    document.getElementById('ocrResult').innerHTML = `
+                        <strong>✅ 识别成功</strong><br>
+                        ${autoFillData.name ? '名称: ' + autoFillData.name : ''}<br>
+                        ${autoFillData.code ? '代码: ' + autoFillData.code : ''}<br>
+                        ${autoFillData.shares ? '份额: ' + autoFillData.shares : ''}<br>
+                        ${autoFillData.cost ? '成本: ' + autoFillData.cost : ''}
+                    `;
+                    document.getElementById('confirmOcrBtn').disabled = false;
+                    document.getElementById('confirmOcrBtn').textContent = '确认并添加到持仓';
+                } else {
+                    document.getElementById('ocrResult').innerHTML = `
+                        <strong>⚠️ 未能识别完整数据</strong><br>
+                        请手动填写表单，或重新上传更清晰的截图。
+                    `;
+                }
+            } catch (error) {
+                document.getElementById('ocrStatus').style.display = 'none';
+                document.getElementById('ocrResult').innerHTML = `
+                    <strong>❌ 识别失败</strong><br>
+                    请重试或手动输入数据。
+                `;
+                console.error('OCR Error:', error);
+            }
+        }
+        
+        function parseHoldingText(text) {
+            const lines = text.split('\n').map(l => l.trim()).filter(l => l);
+            let result = {
+                name: '',
+                code: '',
+                shares: '',
+                cost: '',
+                type: 'fund' // 默认基金
+            };
+            
+            // 提取基金/股票代码 (6位数字)
+            const codeMatch = text.match(/\b(\d{6})\b/);
+            if (codeMatch) {
+                result.code = codeMatch[1];
+            }
+            
+            // 提取份额/股数 (通常是大数字，如 1234.56)
+            const sharesPatterns = [
+                /([\d.]+)\s*(?:份|股)/,
+                /份额[：:]\s*([\d.]+)/,
+                /持有[：:]\s*([\d.]+)/,
+                /数量[：:]\s*([\d.]+)/,
+                /持仓[：:]\s*([\d.]+)/,
+            ];
+            
+            for (const pattern of sharesPatterns) {
+                const match = text.match(pattern);
+                if (match) {
+                    result.shares = match[1];
+                    break;
+                }
+            }
+            
+            // 提取成本单价 (通常是带小数点的小数)
+            const costPatterns = [
+                /成本[：:]\s*([\d.]+)/,
+                /单价[：:]\s*([\d.]+)/,
+                /买入价[：:]\s*([\d.]+)/,
+                /([\d.]+)\s*元(?:\/份|\/股|$)/,
+                /(?:单价|成本)[\s:：]*([\d.]+)/,
+            ];
+            
+            for (const pattern of costPatterns) {
+                const match = text.match(pattern);
+                if (match) {
+                    result.cost = match[1];
+                    break;
+                }
+            }
+            
+            // 尝试提取名称 (通常在代码附近的中文)
+            const namePatterns = [
+                /(?:基金|股票)[：:]\s*([^\d\n]+)/,
+                /[\d]{6}[^\n]*?([\u4e00-\u9fa5]{2,20}(?:基金|股票))/,
+                /([\u4e00-\u9fa5]{2,20}(?:混合|增长|价值|优选|指数))/,
+            ];
+            
+            for (const pattern of namePatterns) {
+                const match = text.match(pattern);
+                if (match && match[1]) {
+                    result.name = match[1].trim();
+                    break;
+                }
+            }
+            
+            // 判断是基金还是股票
+            if (text.includes('股') && !text.includes('基金') && result.code) {
+                // 检查代码开头判断沪深
+                if (result.code.startsWith('6')) {
+                    result.type = 'stock'; // 上海
+                } else if (result.code.startsWith('0') || result.code.startsWith('3')) {
+                    result.type = 'stock'; // 深圳
+                }
+            }
+            
+            // 只有识别到份额才返回
+            if (result.shares) {
+                return result;
+            }
+            
+            return null;
+        }
+        
+        function applyOcrData() {
+            if (!autoFillData) return;
+            
+            // 关闭 OCR 弹窗
+            document.getElementById('ocrModal').classList.remove('show');
+            
+            // 保存自动填充数据
+            localStorage.setItem(AUTO_FILL_KEY, JSON.stringify(autoFillData));
+            
+            // 打开添加弹窗并填充
+            openAddModal();
+        }
+        
+        function openAddModal() {
+            // 检查是否有自动填充数据
+            const saved = localStorage.getItem(AUTO_FILL_KEY);
+            if (saved) {
+                try {
+                    const af = JSON.parse(saved);
+                    autoFillData = af;
+                    
+                    // 显示自动填充预览
+                    document.getElementById('autoFillContent').innerHTML = `
+                        <div class="auto-fill-item">
+                            <span class="auto-fill-label">类型</span>
+                            <span class="auto-fill-value">${af.type === 'fund' ? '基金' : '股票'}</span>
+                        </div>
+                        ${af.name ? `<div class="auto-fill-item">
+                            <span class="auto-fill-label">名称</span>
+                            <span class="auto-fill-value">${af.name}</span>
+                        </div>` : ''}
+                        ${af.code ? `<div class="auto-fill-item">
+                            <span class="auto-fill-label">代码</span>
+                            <span class="auto-fill-value">${af.code}</span>
+                        </div>` : ''}
+                        ${af.shares ? `<div class="auto-fill-item">
+                            <span class="auto-fill-label">份额</span>
+                            <span class="auto-fill-value">${af.shares}</span>
+                        </div>` : ''}
+                        ${af.cost ? `<div class="auto-fill-item">
+                            <span class="auto-fill-label">成本</span>
+                            <span class="auto-fill-value">${af.cost}</span>
+                        </div>` : ''}
+                    `;
+                    document.getElementById('autoFillPreview').classList.add('show');
+                } catch (e) {
+                    document.getElementById('autoFillPreview').classList.remove('show');
+                }
+            } else {
+                document.getElementById('autoFillPreview').classList.remove('show');
+            }
+            
+            document.getElementById('addModal').classList.add('show');
+        }
+        
+        function applyAutoFill() {
+            if (!autoFillData) return;
+            
+            // 填入表单
+            if (autoFillData.type) {
+                document.querySelectorAll('.tab-btn').forEach(b => {
+                    b.classList.toggle('active', b.dataset.asset === autoFillData.type);
+                });
+                updateFormLabels(autoFillData.type);
+            }
+            
+            if (autoFillData.code) {
+                document.getElementById('assetCode').value = autoFillData.code;
+            }
+            
+            if (autoFillData.shares) {
+                document.getElementById('shares').value = autoFillData.shares;
+            }
+            
+            if (autoFillData.cost) {
+                document.getElementById('cost').value = autoFillData.cost;
+            }
+            
+            // 隐藏自动填充区域
+            document.getElementById('autoFillPreview').classList.remove('show');
+            
+            // 清除存储的数据
+            localStorage.removeItem(AUTO_FILL_KEY);
+            autoFillData = null;
+            
+            showToast('已应用自动填充数据');
+        }
+        
+        function updateFormLabels(type) {
+            const nameLabel = document.getElementById('nameLabel');
+            const codeLabel = document.getElementById('codeLabel');
+            const nameInput = document.getElementById('assetName');
+            const codeInput = document.getElementById('assetCode');
+            
+            if (type === 'fund') {
+                nameLabel.textContent = '基金名称';
+                codeLabel.textContent = '基金代码';
+                nameInput.placeholder = '如：易方达消费行业股票';
+                codeInput.placeholder = '如：110022';
+            } else {
+                nameLabel.textContent = '股票名称';
+                codeLabel.textContent = '股票代码';
+                nameInput.placeholder = '如：贵州茅台';
+                codeInput.placeholder = '如：600519';
+            }
+        }
+        
+        function addHolding() {
+            const holding = {
+                id: Date.now().toString(),
+                type: document.querySelector('.tab-btn.active').dataset.asset,
+                platform: document.getElementById('platform').value,
+                name: document.getElementById('assetName').value.trim(),
+                code: document.getElementById('assetCode').value.trim(),
+                shares: parseFloat(document.getElementById('shares').value),
+                cost: parseFloat(document.getElementById('cost').value),
+                buyDate: document.getElementById('buyDate').value
+            };
+            
+            data.holdings.push(holding);
+            saveData();
+            
+            document.getElementById('addForm').reset();
+            document.getElementById('addModal').classList.remove('show');
+            document.getElementById('autoFillPreview').classList.remove('show');
+            
+            render();
+            fetchPricesForHolding(holding);
+            showToast('添加成功');
+        }
+        
+        function openEditModal(id) {
+            const holding = data.holdings.find(h => h.id === id);
+            if (!holding) return;
+            
+            document.getElementById('editId').value = id;
+            document.getElementById('editShares').value = holding.shares;
+            document.getElementById('editCost').value = holding.cost;
+            
+            document.getElementById('editInfo').querySelector('.edit-info-name').textContent = holding.name;
+            document.getElementById('editInfo').querySelector('.edit-info-meta').textContent = 
+                `${holding.code ? holding.code + ' · ' : ''}${holding.shares}${holding.type === 'fund' ? '份' : '股'} · 成本 ${formatCurrency(holding.cost)}`;
+            
+            document.getElementById('editModal').classList.add('show');
+        }
+        
+        function saveEdit() {
+            const id = document.getElementById('editId').value;
+            const holding = data.holdings.find(h => h.id === id);
+            if (!holding) return;
+            
+            holding.shares = parseFloat(document.getElementById('editShares').value);
+            holding.cost = parseFloat(document.getElementById('editCost').value);
+            
+            saveData();
+            document.getElementById('editModal').classList.remove('show');
+            render();
+            showToast('保存成功');
+        }
+        
+        function deleteHolding() {
+            const id = document.getElementById('editId').value;
+            data.holdings = data.holdings.filter(h => h.id !== id);
+            saveData();
+            document.getElementById('editModal').classList.remove('show');
+            render();
+            showToast('已删除');
+        }
+        
+        // ========== 价格获取 ==========
+        function fetchFundPrice(code) {
+            return new Promise((resolve) => {
+                if (!code) {
+                    resolve(null);
+                    return;
+                }
+                
+                fetch(`https://fundgz.1234567.com.cn/js/${code}.js?rt=${Date.now()}`)
+                    .then(r => r.text())
+                    .then(text => {
+                        try {
+                            const match = text.match(/(\{[^}]+\})/);
+                            if (match) {
+                                const d = JSON.parse(match[1]);
+                                resolve({
+                                    price: parseFloat(d.gsz),
+                                    change: parseFloat(d.gszzl),
+                                    time: d.gztime
+                                });
+                            } else {
+                                resolve(null);
+                            }
+                        } catch (e) {
+                            resolve(null);
+                        }
+                    })
+                    .catch(() => resolve(null));
+            });
+        }
+        
+        function fetchStockPrice(code) {
+            return new Promise((resolve) => {
+                if (!code) {
+                    resolve(null);
+                    return;
+                }
+                
+                let symbol = code;
+                if (code.startsWith('6')) {
+                    symbol = 'sh' + code;
+                } else if (code.startsWith('0') || code.startsWith('3')) {
+                    symbol = 'sz' + code;
+                }
+                
+                fetch(`https://hq.sinajs.cn/list=${symbol}`, {
+                    headers: { 'Referer': 'https://finance.sina.com.cn' }
+                })
+                    .then(r => r.text())
+                    .then(text => {
+                        try {
+                            const match = text.match(/"([^"]+)"/);
+                            if (match) {
+                                const parts = match[1].split(',');
+                                const price = parseFloat(parts[3]);
+                                const yesterday = parseFloat(parts[2]);
+                                const change = ((price - yesterday) / yesterday * 100).toFixed(2);
+                                resolve({
+                                    price: price,
+                                    change: parseFloat(change),
+                                    time: parts[31] || ''
+                                });
+                            } else {
+                                resolve(null);
+                            }
+                        } catch (e) {
+                            resolve(null);
+                        }
+                    })
+                    .catch(() => resolve(null));
+            });
+        }
+        
+        function fetchPricesForHolding(holding) {
+            const key = `${holding.type}_${holding.code}`;
+            
+            if (holding.type === 'fund') {
+                fetchFundPrice(holding.code).then(result => {
+                    if (result) {
+                        prices[key] = result;
+                        render();
+                    }
+                });
+            } else {
+                fetchStockPrice(holding.code).then(result => {
+                    if (result) {
+                        prices[key] = result;
+                        render();
+                    }
+                });
+            }
+        }
+        
+        function fetchAllPrices() {
+            data.holdings.forEach(holding => {
+                if (holding.code) {
+                    fetchPricesForHolding(holding);
+                }
+            });
+        }
+        
+        // ========== 计算收益 ==========
+        function calculateProfit(holding) {
+            const key = `${holding.type}_${holding.code}`;
+            const priceData = prices[key];
+            
+            let currentPrice, changePercent;
+            
+            if (priceData) {
+                currentPrice = priceData.price;
+                changePercent = priceData.change;
+            } else {
+                currentPrice = holding.cost;
+                changePercent = 0;
+            }
+            
+            const currentValue = currentPrice * holding.shares;
+            const costValue = holding.cost * holding.shares;
+            const profit = currentValue - costValue;
+            const profitPercent = costValue > 0 ? (profit / costValue * 100) : 0;
+            
+            return { currentPrice, currentValue, costValue, profit, profitPercent, changePercent };
+        }
+        
+        // ========== 渲染 ==========
+        function render() {
+            let filtered = data.holdings;
+            
+            if (currentPlatform !== 'all') {
+                filtered = filtered.filter(h => h.platform === currentPlatform);
+            }
+            
+            if (currentType !== 'all') {
+                filtered = filtered.filter(h => h.type === currentType);
+            }
+            
+            // 计算汇总
+            let totalValue = 0;
+            let totalProfit = 0;
+            
+            data.holdings.forEach(holding => {
+                const calc = calculateProfit(holding);
+                totalValue += calc.currentValue;
+                totalProfit += calc.profit;
+            });
+            
+            document.getElementById('totalValue').textContent = formatCurrency(totalValue);
+            document.getElementById('totalProfit').textContent = formatCurrency(totalProfit);
+            document.getElementById('totalProfit').className = `summary-value ${totalProfit >= 0 ? 'positive' : 'negative'}`;
+            
+            // 按平台分组
+            const platforms = {};
+            filtered.forEach(holding => {
+                if (!platforms[holding.platform]) {
+                    platforms[holding.platform] = [];
+                }
+                platforms[holding.platform].push(holding);
+            });
+            
+            const container = document.getElementById('mainContent');
+            
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">📊</div>
+                        <div class="empty-title">暂无持仓数据</div>
+                        <div class="empty-desc">点击右下角 📷 上传截图智能识别<br>或点 + 手动添加</div>
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = '';
+            
+            const platformIcons = {
+                '雪球基金': { icon: '❄️', color: '#e3f2fd' },
+                '天天基金': { icon: '📈', color: '#e8f5e9' },
+                '中信证券': { icon: '🏦', color: '#fff3e0' }
+            };
+            
+            Object.keys(platforms).forEach(platform => {
+                const holdings = platforms[platform];
+                let platformTotal = 0;
+                let platformProfit = 0;
+                
+                holdings.forEach(holding => {
+                    const calc = calculateProfit(holding);
+                    platformTotal += calc.currentValue;
+                    platformProfit += calc.profit;
+                });
+                
+                const pinfo = platformIcons[platform] || { icon: '📊', color: '#f5f5f5' };
+                
+                html += `
+                    <div class="platform-section">
+                        <div class="platform-header" onclick="togglePlatform('${platform}')">
+                            <div class="platform-left">
+                                <div class="platform-icon" style="background:${pinfo.color}">${pinfo.icon}</div>
+                                <div>
+                                    <div class="platform-name">${platform}</div>
+                                    <div class="platform-count">${holdings.length} 笔持仓</div>
+                                </div>
+                            </div>
+                            <div class="platform-right">
+                                <div class="platform-value">${formatCurrency(platformTotal)}</div>
+                                <div class="platform-profit ${platformProfit >= 0 ? 'up' : 'down'}">
+                                    ${platformProfit >= 0 ? '↑' : '↓'}${formatCurrency(Math.abs(platformProfit))}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="holdings-list" id="platform_${platform.replace(/\s/g, '_')}">
+                            ${holdings.map(h => renderHoldingCard(h)).join('')}
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+            
+            // 默认展开第一个平台
+            const firstPlatform = Object.keys(platforms)[0];
+            if (firstPlatform) {
+                document.getElementById(`platform_${firstPlatform.replace(/\s/g, '_')}`).classList.add('show');
+            }
+        }
+        
+        function renderHoldingCard(holding) {
+            const calc = calculateProfit(holding);
+            const key = `${holding.type}_${holding.code}`;
+            const priceData = prices[key];
+            
+            const changeClass = calc.changePercent >= 0 ? 'up' : 'down';
+            const changeSymbol = calc.changePercent >= 0 ? '+' : '';
+            const profitClass = calc.profit >= 0 ? 'profit-up' : 'profit-down';
+            const profitSymbol = calc.profit >= 0 ? '+' : '';
+            
+            let priceDisplay = priceData ? formatNumber(calc.currentPrice) : '加载中...';
+            let changeDisplay = priceData ? `${changeSymbol}${calc.changePercent}%` : '--';
+            
+            return `
+                <div class="holding-card" onclick="openEditModal('${holding.id}')">
+                    <div class="holding-header">
+                        <div class="holding-info">
+                            <div class="holding-name">${holding.name || '未命名'}</div>
+                            <div class="holding-meta">
+                                ${holding.code || '无代码'} · ${holding.shares}${holding.type === 'fund' ? '份' : '股'} · ${formatCurrency(holding.cost)}成本
+                            </div>
+                        </div>
+                        <div class="holding-price">
+                            <div class="current-price">${priceDisplay}</div>
+                            <span class="price-tag ${priceData ? changeClass : 'neutral'}">${changeDisplay}</span>
+                        </div>
+                    </div>
+                    <div class="holding-details">
+                        <div class="detail-item">
+                            <div class="detail-label">成本总额</div>
+                            <div class="detail-value">${formatCurrency(calc.costValue)}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">当前市值</div>
+                            <div class="detail-value">${formatCurrency(calc.currentValue)}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">持仓收益</div>
+                            <div class="detail-value ${profitClass}">${profitSymbol}${formatCurrency(Math.abs(calc.profit))}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function togglePlatform(platform) {
+            const el = document.getElementById(`platform_${platform.replace(/\s/g, '_')}`);
+            el.classList.toggle('show');
+        }
+        
+        // ========== 工具函数 ==========
+        function formatCurrency(num) {
+            return '¥' + num.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        }
+        
+        function formatNumber(num) {
+            if (typeof num !== 'number' || isNaN(num)) return '--';
+            return num.toFixed(3);
+        }
+        
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2000);
+        }
+        
+        // 启动
+        init();
+    </script>
+</body>
+</html>

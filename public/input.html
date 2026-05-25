@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>持仓录入</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --text-secondary: #64748b;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 100px;
+    }
+    
+    /* Header */
+    .header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      padding: 20px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    
+    .header h1 {
+      font-size: 20px;
+      margin-bottom: 4px;
+    }
+    
+    .header p {
+      font-size: 13px;
+      opacity: 0.8;
+    }
+    
+    /* Tabs */
+    .tabs {
+      display: flex;
+      background: var(--card);
+      padding: 8px;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 72px;
+      z-index: 99;
+    }
+    
+    .tab {
+      flex: 1;
+      padding: 12px;
+      text-align: center;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      background: var(--bg);
+      color: var(--text-secondary);
+      border: none;
+      transition: all 0.2s;
+    }
+    
+    .tab.active {
+      background: var(--primary);
+      color: white;
+    }
+    
+    /* Upload Area */
+    .upload-area {
+      margin: 16px;
+      border: 2px dashed var(--border);
+      border-radius: 16px;
+      padding: 40px 20px;
+      text-align: center;
+      background: var(--card);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    
+    .upload-area:hover, .upload-area.dragover {
+      border-color: var(--primary);
+      background: #f0f7ff;
+    }
+    
+    .upload-icon {
+      font-size: 48px;
+      margin-bottom: 16px;
+    }
+    
+    .upload-text {
+      font-size: 16px;
+      font-weight: 500;
+      margin-bottom: 8px;
+    }
+    
+    .upload-hint {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+    
+    /* Source Select */
+    .source-select {
+      margin: 0 16px 16px;
+      display: flex;
+      gap: 8px;
+    }
+    
+    .source-btn {
+      flex: 1;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--card);
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    
+    .source-btn.active {
+      border-color: var(--primary);
+      background: #eff6ff;
+      color: var(--primary);
+    }
+    
+    /* Preview */
+    .preview-section {
+      margin: 16px;
+      background: var(--card);
+      border-radius: 16px;
+      padding: 16px;
+      display: none;
+    }
+    
+    .preview-section.show {
+      display: block;
+    }
+    
+    .preview-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .preview-image {
+      width: 100%;
+      border-radius: 8px;
+      margin-bottom: 16px;
+    }
+    
+    /* Results */
+    .results-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    
+    .result-item {
+      background: var(--bg);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    
+    .result-name {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    
+    .result-values {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    
+    .result-value {
+      font-size: 13px;
+    }
+    
+    .result-label {
+      color: var(--text-secondary);
+    }
+    
+    /* Buttons */
+    .btn {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+    
+    .btn-primary:hover {
+      background: var(--primary-dark);
+    }
+    
+    .btn-primary:disabled {
+      background: #94a3b8;
+      cursor: not-allowed;
+    }
+    
+    .btn-success {
+      background: var(--success);
+      color: white;
+    }
+    
+    /* Loading */
+    .loading {
+      text-align: center;
+      padding: 40px;
+    }
+    
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 4px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 16px;
+    }
+    
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    
+    /* History Tab */
+    .history-list {
+      margin: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    
+    .history-item {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    
+    .history-date {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+    
+    .history-platform {
+      display: inline-block;
+      padding: 4px 8px;
+      background: #eff6ff;
+      color: var(--primary);
+      border-radius: 4px;
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+    
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 100px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: white;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 14px;
+      opacity: 0;
+      transition: opacity 0.3s;
+      z-index: 1000;
+    }
+    
+    .toast.show {
+      opacity: 1;
+    }
+    
+    /* Hidden file input */
+    #fileInput {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>📊 持仓录入</h1>
+    <p>截图识别 → 确认 → 保存</p>
+  </div>
+  
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('upload')">📷 截图录入</button>
+    <button class="tab" onclick="switchTab('history')">📋 历史记录</button>
+  </div>
+  
+  <div id="uploadTab">
+    <div class="source-select">
+      <button class="source-btn active" onclick="setSource('xueqiu')">🌨️ 雪球基金</button>
+      <button class="source-btn" onclick="setSource('citics')">🏦 中信证券</button>
+    </div>
+    
+    <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+      <div class="upload-icon">📸</div>
+      <div class="upload-text">点击上传截图</div>
+      <div class="upload-hint">支持 JPG、PNG 格式</div>
+    </div>
+    <input type="file" id="fileInput" accept="image/*" onchange="handleFile(this.files[0])">
+    
+    <div class="preview-section" id="previewSection">
+      <div class="preview-title">
+        <span>🔍 识别结果</span>
+        <span id="confidenceText" style="font-size:12px;color:var(--text-secondary)"></span>
+      </div>
+      <img id="previewImage" class="preview-image" alt="预览">
+      <div id="resultsContainer" class="results-list"></div>
+      <button class="btn btn-success" id="confirmBtn" onclick="confirmResults()">✅ 确认保存</button>
+    </div>
+  </div>
+  
+  <div id="historyTab" style="display:none">
+    <div class="history-list" id="historyList">
+      <p style="text-align:center;color:var(--text-secondary);padding:40px">暂无历史记录</p>
+    </div>
+  </div>
+  
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let currentSource = 'xueqiu';
+    let currentJobId = null;
+    let parsedData = null;
+    
+    function switchTab(tab) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      event.target.classList.add('active');
+      document.getElementById('uploadTab').style.display = tab === 'upload' ? 'block' : 'none';
+      document.getElementById('historyTab').style.display = tab === 'history' ? 'block' : 'none';
+      if (tab === 'history') loadHistory();
+    }
+    
+    function setSource(source) {
+      currentSource = source;
+      document.querySelectorAll('.source-btn').forEach(b => b.classList.remove('active'));
+      event.target.classList.add('active');
+    }
+    
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 3000);
+    }
+    
+    async function handleFile(file) {
+      if (!file) return;
+      
+      const preview = document.getElementById('previewSection');
+      const previewImg = document.getElementById('previewImage');
+      const reader = new FileReader();
+      
+      reader.onload = (e) => {
+        previewImg.src = e.target.result;
+        preview.classList.add('show');
+      };
+      reader.readAsDataURL(file);
+      
+      // Show loading
+      const resultsContainer = document.getElementById('resultsContainer');
+      resultsContainer.innerHTML = `
+        <div class="loading">
+          <div class="spinner"></div>
+          <p>正在识别截图...</p>
+        </div>
+      `;
+      
+      // Upload and parse
+      const formData = new FormData();
+      formData.append('image', file);
+      formData.append('sourceApp', currentSource);
+      
+      try {
+        const resp = await fetch('/api/ocr/parse', {
+          method: 'POST',
+          headers: { 'x-user-id': 'owner-1' },
+          body: formData
+        });
+        
+        if (!resp.ok) throw new Error('识别失败');
+        
+        const data = await resp.json();
+        currentJobId = data.jobId;
+        parsedData = data.parsed;
+        
+        document.getElementById('confidenceText').textContent = 
+          `识别置信度: ${Math.round(data.confidence * 100)}%`;
+        
+        renderResults(data.parsed);
+      } catch (e) {
+        showToast('识别失败: ' + e.message);
+        preview.classList.remove('show');
+      }
+    }
+    
+    function renderResults(parsed) {
+      const container = document.getElementById('resultsContainer');
+      
+      if (!parsed.items || parsed.items.length === 0) {
+        container.innerHTML = '<p style="text-align:center;color:var(--text-secondary)">未识别到持仓数据</p>';
+        return;
+      }
+      
+      container.innerHTML = parsed.items.map((item, i) => {
+        if (item.type === 'repo') {
+          return `
+            <div class="result-item">
+              <div class="result-name">💰 国债逆回购 ${item.term}</div>
+              <div class="result-values">
+                <div class="result-value">
+                  <span class="result-label">年化利率</span>
+                  <strong>${item.rate}%</strong>
+                </div>
+                <div class="result-value">
+                  <span class="result-label">投入金额</span>
+                  <strong>¥${item.amount.toLocaleString()}</strong>
+                </div>
+                <div class="result-value">
+                  <span class="result-label">到期日期</span>
+                  <strong>${item.endDate}</strong>
+                </div>
+                <div class="result-value">
+                  <span class="result-label">预计收益</span>
+                  <strong>¥${((item.amount * item.rate / 365 * parseInt(item.term))).toFixed(2)}</strong>
+                </div>
+              </div>
+            </div>
+          `;
+        } else if (item.type === 'money_fund') {
+          return `
+            <div class="result-item">
+              <div class="result-name">💵 货币基金 ${item.name}</div>
+              <div class="result-values">
+                <div class="result-value">
+                  <span class="result-label">持有金额</span>
+                  <strong>¥${item.amount.toLocaleString()}</strong>
+                </div>
+                <div class="result-value">
+                  <span class="result-label">7日年化</span>
+                  <strong>${item.annualRate}%</strong>
+                </div>
+                <div class="result-value">
+                  <span class="result-label">昨日收益</span>
+                  <strong>¥${item.yesterdayProfit.toFixed(2)}</strong>
+                </div>
+              </div>
+            </div>
+          `;
+        } else {
+          return `
+            <div class="result-item">
+              <div class="result-name">📈 ${item.name}</div>
+              <div class="result-values">
+                <div class="result-value">
+                  <span class="result-label">持仓金额</span>
+                  <strong>¥${item.marketValue?.toLocaleString() || '-'}</strong>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+      }).join('');
+    }
+    
+    async function confirmResults() {
+      if (!parsedData || !parsedData.items || parsedData.items.length === 0) return;
+      
+      const btn = document.getElementById('confirmBtn');
+      btn.disabled = true;
+      btn.textContent = '保存中...';
+      
+      try {
+        for (const item of parsedData.items) {
+          if (item.type === 'repo') {
+            await fetch('/api/positions/repo', {
+              method: 'POST',
+              headers: { 
+                'Content-Type': 'application/json',
+                'x-user-id': 'owner-1'
+              },
+              body: JSON.stringify({
+                term: item.term,
+                rate: item.rate,
+                amount: item.amount,
+                endDate: item.endDate
+              })
+            });
+          } else if (item.type === 'money_fund') {
+            await fetch('/api/positions/money-fund', {
+              method: 'POST',
+              headers: { 
+                'Content-Type': 'application/json',
+                'x-user-id': 'owner-1'
+              },
+              body: JSON.stringify(item)
+            });
+          } else {
+            await fetch('/api/positions/fund', {
+              method: 'POST',
+              headers: { 
+                'Content-Type': 'application/json',
+                'x-user-id': 'owner-1'
+              },
+              body: JSON.stringify({
+                platform: currentSource === 'xueqiu' ? '雪球基金' : '中信证券',
+                name: item.name,
+                marketValue: item.marketValue
+              })
+            });
+          }
+        }
+        
+        showToast('✅ 保存成功');
+        document.getElementById('previewSection').classList.remove('show');
+        document.getElementById('fileInput').value = '';
+      } catch (e) {
+        showToast('保存失败: ' + e.message);
+      }
+      
+      btn.disabled = false;
+      btn.textContent = '✅ 确认保存';
+    }
+    
+    async function loadHistory() {
+      const container = document.getElementById('historyList');
+      try {
+        const resp = await fetch('/api/snapshot/history');
+        const data = await resp.json();
+        
+        if (!data.snapshots || data.snapshots.length === 0) {
+          container.innerHTML = '<p style="text-align:center;color:var(--text-secondary);padding:40px">暂无历史记录</p>';
+          return;
+        }
+        
+        container.innerHTML = data.snapshots.map(s => `
+          <div class="history-item">
+            <div class="history-date">${s.snapshot_date}</div>
+            <span class="history-platform">${s.platform}</span>
+            <div style="font-weight:500">${s.asset_name}</div>
+            <div style="color:var(--text-secondary);font-size:13px">
+              市值 ¥${Number(s.market_value).toLocaleString()} | 盈亏 ¥${Number(s.pnl).toFixed(2)}
+            </div>
+          </div>
+        `).join('');
+      } catch (e) {
+        container.innerHTML = '<p style="text-align:center;color:var(--danger)">加载失败</p>';
+      }
+    }
+  </script>
+</body>
+</html>

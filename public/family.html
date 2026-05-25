@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>家庭财富看板</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    :root {
+      --primary: #2563eb;
+      --positive: #10b981;
+      --negative: #ef4444;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --text-secondary: #64748b;
+      --gold: #f59e0b;
+      --purple: #8b5cf6;
+      --teal: #14b8a6;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    
+    /* Auth Screen */
+    .auth-screen {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(135deg, #1e3a5f 0%, #2d5a87 100%);
+    }
+    
+    .auth-box {
+      background: white;
+      border-radius: 24px;
+      padding: 40px 32px;
+      width: 100%;
+      max-width: 360px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    }
+    
+    .auth-icon {
+      font-size: 64px;
+      margin-bottom: 16px;
+    }
+    
+    .auth-title {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+    
+    .auth-desc {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-bottom: 24px;
+    }
+    
+    .auth-input {
+      width: 100%;
+      padding: 16px;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      font-size: 24px;
+      text-align: center;
+      letter-spacing: 8px;
+      margin-bottom: 16px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    
+    .auth-input:focus {
+      border-color: var(--primary);
+    }
+    
+    .auth-btn {
+      width: 100%;
+      padding: 16px;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    
+    .auth-btn:hover {
+      background: #1d4ed8;
+    }
+    
+    .auth-error {
+      color: var(--negative);
+      font-size: 13px;
+      margin-top: 12px;
+      display: none;
+    }
+    
+    /* Dashboard */
+    .dashboard {
+      display: none;
+    }
+    
+    .header {
+      background: linear-gradient(135deg, #1e3a5f 0%, #2d5a87 100%);
+      color: white;
+      padding: 20px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    
+    .header-title {
+      font-size: 16px;
+      opacity: 0.9;
+    }
+    
+    .update-time {
+      font-size: 12px;
+      opacity: 0.7;
+    }
+    
+    .total-card {
+      background: rgba(255,255,255,0.15);
+      border-radius: 20px;
+      padding: 24px;
+      backdrop-filter: blur(10px);
+      text-align: center;
+    }
+    
+    .total-label {
+      font-size: 14px;
+      opacity: 0.8;
+      margin-bottom: 8px;
+    }
+    
+    .total-value {
+      font-size: 42px;
+      font-weight: 700;
+      letter-spacing: -1px;
+    }
+    
+    .total-profit {
+      font-size: 16px;
+      margin-top: 12px;
+      padding: 8px 16px;
+      border-radius: 20px;
+      display: inline-block;
+    }
+    
+    .profit-positive {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+    }
+    
+    .profit-negative {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+    }
+    
+    /* Tabs */
+    .tabs {
+      display: flex;
+      background: white;
+      padding: 8px;
+      margin: 0 16px;
+      border-radius: 12px;
+      gap: 4px;
+      position: sticky;
+      top: 80px;
+      z-index: 99;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    
+    .tab {
+      flex: 1;
+      padding: 12px;
+      text-align: center;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      background: transparent;
+      color: var(--text-secondary);
+      border: none;
+      transition: all 0.2s;
+    }
+    
+    .tab.active {
+      background: var(--primary);
+      color: white;
+    }
+    
+    /* Content */
+    .content {
+      padding: 16px;
+      padding-bottom: 100px;
+    }
+    
+    /* Summary Cards */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    
+    .summary-card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 16px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    
+    .summary-icon {
+      font-size: 28px;
+      margin-bottom: 8px;
+    }
+    
+    .summary-value {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    
+    .summary-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+    
+    /* Chart */
+    .chart-card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 24px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    
+    .chart-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+    
+    .chart-container {
+      height: 200px;
+      position: relative;
+    }
+    
+    /* Position List */
+    .position-section {
+      margin-bottom: 24px;
+    }
+    
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+    
+    .position-card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    
+    .position-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    
+    .position-name {
+      font-size: 15px;
+      font-weight: 600;
+    }
+    
+    .position-platform {
+      font-size: 11px;
+      padding: 4px 8px;
+      background: #eff6ff;
+      color: var(--primary);
+      border-radius: 4px;
+    }
+    
+    .position-values {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    
+    .position-item {
+      text-align: center;
+      padding: 12px;
+      background: var(--bg);
+      border-radius: 10px;
+    }
+    
+    .position-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+    
+    .position-value {
+      font-size: 16px;
+      font-weight: 600;
+    }
+    
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-secondary);
+    }
+    
+    .empty-icon {
+      font-size: 64px;
+      margin-bottom: 16px;
+    }
+    
+    /* Refresh Button */
+    .refresh-btn {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: white;
+      border: none;
+      font-size: 24px;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(37, 99, 235, 0.4);
+    }
+    
+    /* Loading */
+    .loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 200px;
+    }
+    
+    .spinner {
+      width: 32px;
+      height: 32px;
+      border: 3px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <!-- Auth Screen -->
+  <div class="auth-screen" id="authScreen">
+    <div class="auth-box">
+      <div class="auth-icon">🏠</div>
+      <div class="auth-title">家庭财富看板</div>
+      <div class="auth-desc">请输入家庭码查看持仓信息</div>
+      <input type="text" class="auth-input" id="familyCodeInput" maxlength="6" placeholder="______" inputmode="numeric">
+      <button class="auth-btn" onclick="verifyCode()">确认</button>
+      <div class="auth-error" id="authError">家庭码错误，请重新输入</div>
+    </div>
+  </div>
+  
+  <!-- Dashboard -->
+  <div class="dashboard" id="dashboard">
+    <div class="header">
+      <div class="header-top">
+        <div class="header-title">🏠 家庭财富看板</div>
+        <div class="update-time" id="updateTime"></div>
+      </div>
+      <div class="total-card">
+        <div class="total-label">总资产</div>
+        <div class="total-value" id="totalValue">¥0.00</div>
+        <div class="total-profit profit-positive" id="totalProfit">
+          昨日收益 +¥0.00
+        </div>
+      </div>
+    </div>
+    
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('overview')">📊 总览</button>
+      <button class="tab" onclick="switchTab('funds')">📈 基金</button>
+      <button class="tab" onclick="switchTab('repo')">💰 逆回购</button>
+    </div>
+    
+    <div class="content" id="content">
+      <div class="loading"><div class="spinner"></div></div>
+    </div>
+  </div>
+  
+  <button class="refresh-btn" onclick="loadDashboard()" title="刷新">🔄</button>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script>
+    let currentTab = 'overview';
+    let dashboardData = null;
+    
+    async function verifyCode() {
+      const code = document.getElementById('familyCodeInput').value.trim();
+      if (code.length !== 6) {
+        showError('请输入6位家庭码');
+        return;
+      }
+      
+      try {
+        const resp = await fetch('/api/family/code');
+        const data = await resp.json();
+        
+        if (code === data.familyCode) {
+          document.getElementById('authScreen').style.display = 'none';
+          document.getElementById('dashboard').style.display = 'block';
+          loadDashboard();
+        } else {
+          showError('家庭码错误，请重新输入');
+        }
+      } catch (e) {
+        showError('验证失败，请重试');
+      }
+    }
+    
+    function showError(msg) {
+      const err = document.getElementById('authError');
+      err.textContent = msg;
+      err.style.display = 'block';
+      setTimeout(() => err.style.display = 'none', 3000);
+    }
+    
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      event.target.classList.add('active');
+      renderContent();
+    }
+    
+    async function loadDashboard() {
+      try {
+        const resp = await fetch('/api/dashboard/summary');
+        const summary = await resp.json();
+        
+        const breakdownResp = await fetch('/api/dashboard/breakdown');
+        const breakdown = await breakdownResp.json();
+        
+        dashboardData = { summary, breakdown };
+        
+        // Update header
+        document.getElementById('totalValue').textContent = '¥' + Number(summary.totalValue).toLocaleString('zh-CN', { minimumFractionDigits: 2 });
+        
+        const profitEl = document.getElementById('totalProfit');
+        const profit = Number(summary.yesterdayProfit);
+        profitEl.textContent = `昨日收益 ${profit >= 0 ? '+' : ''}¥${profit.toFixed(2)}`;
+        profitEl.className = 'total-profit ' + (profit >= 0 ? 'profit-positive' : 'profit-negative');
+        
+        document.getElementById('updateTime').textContent = new Date().toLocaleString('zh-CN');
+        
+        renderContent();
+      } catch (e) {
+        document.getElementById('content').innerHTML = '<div class="empty-state"><div class="empty-icon">❌</div><p>加载失败</p></div>';
+      }
+    }
+    
+    function renderContent() {
+      if (!dashboardData) return;
+      const { summary, breakdown } = dashboardData;
+      
+      if (currentTab === 'overview') {
+        renderOverview(summary, breakdown);
+      } else if (currentTab === 'funds') {
+        renderFunds(breakdown);
+      } else if (currentTab === 'repo') {
+        renderRepo(breakdown);
+      }
+    }
+    
+    function renderOverview(summary, breakdown) {
+      const html = `
+        <div class="summary-grid">
+          <div class="summary-card">
+            <div class="summary-icon">📈</div>
+            <div class="summary-value">${breakdown.funds.length}</div>
+            <div class="summary-label">只基金</div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-icon">💰</div>
+            <div class="summary-value">${breakdown.repos.length}</div>
+            <div class="summary-label">笔逆回购</div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-icon">💵</div>
+            <div class="summary-value">${breakdown.moneyFunds.length}</div>
+            <div class="summary-label">只货币</div>
+          </div>
+        </div>
+        
+        ${breakdown.funds.length > 0 ? `
+        <div class="position-section">
+          <div class="section-header">📈 基金持仓</div>
+          ${breakdown.funds.slice(0, 3).map(f => `
+            <div class="position-card">
+              <div class="position-header">
+                <span class="position-name">${f.name}</span>
+                <span class="position-platform">${f.platform}</span>
+              </div>
+              <div class="position-values">
+                <div class="position-item">
+                  <div class="position-label">持仓金额</div>
+                  <div class="position-value">¥${Number(f.value).toLocaleString()}</div>
+                </div>
+                <div class="position-item">
+                  <div class="position-label">盈亏</div>
+                  <div class="position-value" style="color: ${Number(f.pnl) >= 0 ? 'var(--positive)' : 'var(--negative)'}">
+                    ${Number(f.pnl) >= 0 ? '+' : ''}¥${Number(f.pnl).toFixed(2)}
+                  </div>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        ` : ''}
+        
+        ${breakdown.repos.length > 0 ? `
+        <div class="position-section">
+          <div class="section-header">💰 国债逆回购</div>
+          ${breakdown.repos.slice(0, 2).map(r => `
+            <div class="position-card">
+              <div class="position-header">
+                <span class="position-name">${r.term}期</span>
+                <span class="position-platform">${r.platform}</span>
+              </div>
+              <div class="position-values">
+                <div class="position-item">
+                  <div class="position-label">年化利率</div>
+                  <div class="position-value">${r.rate}%</div>
+                </div>
+                <div class="position-item">
+                  <div class="position-label">到期日期</div>
+                  <div class="position-value">${r.endDate}</div>
+                </div>
+                <div class="position-item">
+                  <div class="position-label">投入金额</div>
+                  <div class="position-value">¥${Number(r.amount).toLocaleString()}</div>
+                </div>
+                <div class="position-item">
+                  <div class="position-label">预计收益</div>
+                  <div class="position-value" style="color:var(--positive)">¥${Number(r.expectedProfit).toFixed(2)}</div>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        ` : ''}
+        
+        ${breakdown.moneyFunds.length > 0 ? `
+        <div class="position-section">
+          <div class="section-header">💵 货币基金</div>
+          ${breakdown.moneyFunds.map(m => `
+            <div class="position-card">
+              <div class="position-header">
+                <span class="position-name">${m.name}</span>
+                <span class="position-platform">${m.platform}</span>
+              </div>
+              <div class="position-values">
+                <div class="position-item">
+                  <div class="position-label">持有金额</div>
+                  <div class="position-value">¥${Number(m.amount).toLocaleString()}</div>
+                </div>
+                <div class="position-item">
+                  <div class="position-label">昨日收益</div>
+                  <div class="position-value" style="color:var(--positive)">+¥${Number(m.yesterdayProfit).toFixed(2)}</div>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        ` : ''}
+        
+        ${breakdown.funds.length === 0 && breakdown.repos.length === 0 && breakdown.moneyFunds.length === 0 ? `
+        <div class="empty-state">
+          <div class="empty-icon">📭</div>
+          <p>暂无持仓数据</p>
+          <p style="font-size:13px;margin-top:8px">请在录入页面添加持仓</p>
+        </div>
+        ` : ''}
+      `;
+      
+      document.getElementById('content').innerHTML = html;
+    }
+    
+    function renderFunds(breakdown) {
+      if (breakdown.funds.length === 0) {
+        document.getElementById('content').innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">📈</div>
+            <p>暂无基金持仓</p>
+          </div>
+        `;
+        return;
+      }
+      
+      const html = breakdown.funds.map(f => `
+        <div class="position-card">
+          <div class="position-header">
+            <span class="position-name">${f.name}</span>
+            <span class="position-platform">${f.platform}</span>
+          </div>
+          <div class="position-values">
+            <div class="position-item">
+              <div class="position-label">基金代码</div>
+              <div class="position-value">${f.code || '-'}</div>
+            </div>
+            <div class="position-item">
+              <div class="position-label">成本价</div>
+              <div class="position-value">¥${Number(f.costValue).toFixed(2)}</div>
+            </div>
+            <div class="position-item">
+              <div class="position-label">当前市值</div>
+              <div class="position-value">¥${Number(f.value).toLocaleString()}</div>
+            </div>
+            <div class="position-item">
+              <div class="position-label">盈亏金额</div>
+              <div class="position-value" style="color: ${Number(f.pnl) >= 0 ? 'var(--positive)' : 'var(--negative)'}">
+                ${Number(f.pnl) >= 0 ? '+' : ''}¥${Number(f.pnl).toFixed(2)}
+              </div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+      
+      document.getElementById('content').innerHTML = html;
+    }
+    
+    function renderRepo(breakdown) {
+      const allRepos = [
+        ...breakdown.repos.map(r => ({ ...r, category: '逆回购' })),
+        ...breakdown.moneyFunds.map(m => ({ 
+          ...m, 
+          category: '货币基金',
+          term: '-',
+          endDate: '-',
+          expectedProfit: m.yesterdayProfit
+        }))
+      ];
+      
+      if (allRepos.length === 0) {
+        document.getElementById('content').innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">💰</div>
+            <p>暂无稳健资产</p>
+          </div>
+        `;
+        return;
+      }
+      
+      const html = allRepos.map(item => `
+        <div class="position-card">
+          <div class="position-header">
+            <span class="position-name">${item.name || item.term}</span>
+            <span class="position-platform">${item.category}</span>
+          </div>
+          <div class="position-values">
+            <div class="position-item">
+              <div class="position-label">金额</div>
+              <div class="position-value">¥${Number(item.amount).toLocaleString()}</div>
+            </div>
+            ${item.category === '逆回购' ? `
+            <div class="position-item">
+              <div class="position-label">年化利率</div>
+              <div class="position-value">${item.rate}%</div>
+            </div>
+            <div class="position-item">
+              <div class="position-label">到期日期</div>
+              <div class="position-value">${item.endDate}</div>
+            </div>
+            ` : `
+            <div class="position-item">
+              <div class="position-label">7日年化</div>
+              <div class="position-value">${item.annualRate}%</div>
+            </div>
+            `}
+            <div class="position-item">
+              <div class="position-label">收益</div>
+              <div class="position-value" style="color:var(--positive)">
+                +¥${Number(item.expectedProfit || 0).toFixed(2)}
+              </div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+      
+      document.getElementById('content').innerHTML = html;
+    }
+    
+    // Auto-focus on code input
+    document.getElementById('familyCodeInput').focus();
+  </script>
+</body>
+</html>

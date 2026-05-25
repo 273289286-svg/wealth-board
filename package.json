@@ -1,0 +1,20 @@
+{
+  "name": "wealth-board",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Personal wealth dashboard with OCR ingestion",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node server/index.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.10.0",
+    "cors": "^2.8.6",
+    "dayjs": "^1.11.20",
+    "express": "^5.2.1",
+    "multer": "^2.1.1",
+    "tesseract.js": "^7.0.0",
+    "uuid": "^14.0.0"
+  }
+}
